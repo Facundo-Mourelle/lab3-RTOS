@@ -9,7 +9,6 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
 
-    /* Notify directly — no semaphore object involved */
     vTaskNotifyGiveFromISR(xTareaTerminalHandle, &xHigherPriorityTaskWoken);
 
     HAL_UART_Receive_IT(&huart2, &ucRxByte, 1);
@@ -37,7 +36,7 @@ int main(void)
   MX_USART2_UART_Init();
 
     xTaskCreate(vTareaTerminal, "TareaTerminal", 256, NULL, 2,
-                  &xTareaTerminalHandle);   /* handle captured here */
+                  &xTareaTerminalHandle);
 
   configASSERT(xTareaTerminalHandle != NULL);
 
