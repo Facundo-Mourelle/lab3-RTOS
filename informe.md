@@ -28,3 +28,17 @@ Los caracteres se muestran en el mismo orden en que fueron recibidos. El buffer 
 Los mensajes pueden aparecer corruptos si se envían varios caracteres en ráfaga rápida, porque utilizamos `HAL_UART_Transmit` el cual es bloqueante, por lo que si llega un byte nuevo en medio de una transmisión se ejecuta la ISR, e intenta ejecutar `HAL_UART_Receive_IT`. Aca falla porque el recurso esta bloqueado ya que se pausó la transmisión por la ISR, por lo que los bytes en la ráfaga se pierden en ese lapso de 50ms.
 
 ![desafio2](./img/desafio2.png)
+
+## Desafio 3
+
+El orden de aparicion de los mensajes no necesariamente es equitativo aunque ambas tareas tengan la misma prioridad. Por mas que se implementa round-robin entre tareas de igual prioridad, cuando la Tarea A hace `xSemaphoreGive(xMutex)`, FreeRTOS despierta a la Tarea B (pasa de *Blocked* a *Ready*). Sin embargo, como ambas tienen la misma prioridad, el planificador no desaloja a la Tarea A de inmediato; la Tarea A sigue en ejecución (Running). Al continuar su bucle for(;;) cerrado, la Tarea A vuelve a pedir el Mutex con `xSemaphoreTake` en la siguiente línea de instrucción. Al estar ya ejecutándose en la CPU, la Tarea A casi siempre ganará la carrera y volverá a tomar el Mutex antes de que el tick de reloj ocurra y fuerce el cambio de contexto por Round-Robin.
+
+Sin el mutex, ambas tareas llaman a `HAL_UART_Transmit` de forma concurrente. El scheduler puede desalojar a la Tarea A en medio de su transmisión y ceder la CPU a la Tarea B, que inmediatamente comienza a escribir sobre el mismo periférico USART2. Los bytes de ambas cadenas se mezclan en el buffer de salida. 
+
+Para garantizar la secuencia estricta A→B→A→B, el mutex no es suficiente porque solo garantiza exclusión mutua, no orden de acceso. El scheduler puede dar el mutex a cualquier tarea que esté esperando, sin respetar turnos. Al usar dos semáforos binarios como señales de turno explícitas, **A** toma su semáforo, transmite, y da el semáforo de **B**. Luego **B** hace lo mismo en sentido inverso. De esta forma cada tarea queda bloqueada hasta que la otra le ceda el turno explícitamente.
+
+![desafio3](./img/desafio3.png)
+
+## Desafío 4
+
+![desafio4](./img/desafio4.png)
