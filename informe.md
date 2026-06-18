@@ -41,4 +41,6 @@ Para garantizar la secuencia estricta A→B→A→B, el mutex no es suficiente p
 
 ## Desafío 4
 
+Task Notifications es mas eficiente que un semáforo binario, ya que el semaforo binario en FreeRTOS es un objeto de comunicacion que debe ser creado, y por ende ocupa espacio en memoria. En cambio las Task Notifications permiten comunicacion directa entre tareas de manera directa por medio de un overhead fijo (en configuracion predeterminada de `configTASK_NOTIFICATION_ARRAY_ENTRIES` resultan en 5 bytes por tarea). Esto se debe a que almacenan el valor de notificación directamente dentro del TCB (TaskControlBlock) de la tarea destino, que ya existe en memoria, por lo que no se asigna ningún objeto adicional en el heap, y al no tener que traer objetos de la memoria se ahorran ciclos de reloj.
+
 ![desafio4](./img/desafio4.png)
